@@ -116,7 +116,7 @@ end
 """
     daytype_marginals(RAW_m, P, S, dts)
 
-Eqs (1b)(1c) — take the correction factor from weekday tz03, apply it to tz15 of all three day types
+Eqs. (1)–(2) — take the correction factor from weekday tz03, apply it to tz15 of all three day types
 (additive for age group `00`), and renormalize destinations to the origin total.
 """
 function daytype_marginals(RAW_m, P, S, dts)

@@ -1,10 +1,10 @@
-# src/pipeline.jl — the pipeline of Eqs (2a)–(2g), written to take **one month's input bundle (`Ctx`)**.
+# src/pipeline.jl — the estimation pipeline (Eqs. 3–13 of the Data Descriptor), written to take **one month's input bundle (`Ctx`)**.
 #
 #   Since we loop over 72 months, one month's inputs are packed into a single `Ctx` and passed as an argument.
 #   Matrix convention: A[j,i], row = origin j, column = destination i (src/inputs.jl).
 #
 #   Varies by month : P · de facto marginal ṽ · census 3-way split (fixed shares × P) · κ (materially only for 00·10) ·
-#                      λ^{a,e}·ω^{a,e} (Sat/Sun/weekday-holiday composition of that month's weekend) · 75+ band split
+#                      λ^{a,e}·ω^{a,e} (Saturday / Sunday / isolated-public-holiday composition of that month's weekend) · 75+ band split
 #   Fixed across months: radiation shape G · KTDB V · π^{a,w} · TUS source tables · posterior of θ
 #   The `mobile` seed (validation only) is built for 2022-09 only (`MOB` argument).
 
@@ -42,7 +42,7 @@ const STD_WEEKEND = (n = 2, n_sat = 1, n_sun = 1, n_wkh = 0, kind = "")
 """
     lam_omega(w, W7579, tus)
 
-Build λ^{a,e}·ω^{a,e} of Eq. (3) from the weekend composition `w` (same as run.jl §3).
+Build λ^{a,e}·ω^{a,e} of Eq. (10) from the weekend composition `w` (same as run.jl §3).
 """
 function lam_omega(w::NamedTuple, W7579::Float64, tus)
     bw(g) = g == "75" ? [W7579, 1 - W7579] : [1.0]
@@ -77,7 +77,7 @@ to_band(c::Ctx, x::Dict{String,Float64}) = to_band(x, c.W7579)
 # ═════════════════════════════════════════════════════════════════════════════
 # Functions that solve at a single θ
 # ═════════════════════════════════════════════════════════════════════════════
-"The two seed axes of age group g for a given day type and θ (Methods, steps ①–⑤)."
+"The two seed axes of age group g for a given day type and θ (initial guess, Eqs. 5–10)."
 function seed_axes(c::Ctx, dt::String, seed::String, g::String, φ::Float64, ψ::Float64, χ::Float64)
     λg = dt == "holiday" ? min(χ * c.LAM["holiday"][g], 1.0) : min(c.LAM[dt][g], 1.0)
     ωg = dt == "holiday" ? ψ * c.OMB["holiday"][g] : c.OMB[dt][g]
@@ -89,7 +89,7 @@ function seed_axes(c::Ctx, dt::String, seed::String, g::String, φ::Float64, ψ:
     (; Rd, NC, λg, πg, moved)
 end
 
-"Solve a single age group g at one θ end to end — (2f) IPF · (2g) split."
+"Solve a single age group g at one θ end to end — IPF (Eq. 11) · decomposition (Eqs. 12–13)."
 function solve_group(c::Ctx, dt::String, seed::String, g::String, θ)
     ax = seed_axes(c, dt, seed, g, dt == "weekday" ? 0.0 : Float64(θ[1]), Float64(θ[2]), Float64(θ[3]))
     M  = ipf_fit(ax.Rd .+ ax.NC, c.P[g], c.VT[dt][g])

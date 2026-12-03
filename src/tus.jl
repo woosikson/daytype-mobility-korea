@@ -1,8 +1,8 @@
 # src/tus.jl — extracts, directly from the PDF, the two items used here from the Time Use Survey (TUS)
-#              (2024, National Data Office) report **Vol. 1-1, Time Use Volume (Tables 1-5)**.
+#              (2024, Ministry of Data and Statistics) report **Vol. 1-1, Time Use Volume (Tables 1-5)**.
 #
 #   (A) Table 2-2 "Participation rate by age group", ⑨ **travel block sub-codes** → builds λ·ω_base.
-#   (B) the ⑨ **travel total row** of the same table             → builds target T2 (Δq).
+#   (B) the ⑨ **travel total row** of the same table             → builds the calibration target T2 (Δq, Eq. 14).
 #
 # To keep all computation in Julia, PDF extraction is done in Julia too — we shell out to
 # `pdftotext -layout` for the text and parse it here. The PDF is pinned in `contents/`.
@@ -93,7 +93,7 @@ end
 
 Read the ⑨ **travel total** of Table 2-2 (total, in %).
 `1 − (⑨ total travel participation rate)` = **share of people who made no trip that day** = the counterpart of our N̂M;
-its change relative to weekdays, Δq, is target T2. Raises an `error` unless all 8 bands are found —
+its change relative to weekdays, Δq, is the calibration target T2 (Eq. 14). Raises an `error` unless all 8 bands are found —
 failing silently would corrupt the target.
 """
 function read_tus_travel_total(pdfdir)
