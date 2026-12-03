@@ -211,8 +211,8 @@ fill_log <- function(lim)
   scale_fill_gradientn("Persons", colours = HM_COLS, limits = lim, oob = squish,
                        na.value = FLOOR_COL, breaks = seq(lim[1], floor(lim[2])),
                        labels = log_labels(seq(lim[1], floor(lim[2]))))
-hm_axes <- function(pad, tk, sz)
-  list(adm1_band(pad),
+hm_axes <- function(pad, tk, sz, band = TRUE)   # band = FALSE: no province bands (Figure 4 of the paper; too thin to be visible at manuscript width)
+  list(if (band) adm1_band(pad),
        scale_x_continuous("Origin  j", breaks = tk$i_mid, labels = tk$name,
                           expand = c(0, 0), limits = c(0.5 - pad, NSGG + 0.5)),
        scale_y_continuous("Destination  i", breaks = tk$i_mid, labels = tk$name,
@@ -224,9 +224,9 @@ hm_axes <- function(pad, tk, sz)
              panel.spacing = unit(2, "pt"),
              legend.position = "right", legend.key.height = unit(1.1, "cm")),
        strip_plain(9))
-hm_common <- function(d, lim = c(0, 5.5), pad = 6, tk = tick_lab, sz = 6)
+hm_common <- function(d, lim = c(0, 5.5), pad = 6, tk = tick_lab, sz = 6, band = TRUE)
   ggplot(d, aes(jx, iy, fill = log10(pmax(value, 10^lim[1])))) +
-    geom_raster() + fill_log(lim) + hm_axes(pad, tk, sz)
+    geom_raster() + fill_log(lim) + hm_axes(pad, tk, sz, band)
 
 ccol <- cols(from_cd = col_character(), to_cd = col_character())
 # raster index — ascending adm2 region code (same order as `S` in run.jl). Seoul is at the lower left.
@@ -252,7 +252,7 @@ d5b <- filter(d5, kind %in% COMP[1:2]) %>%
 d5c <- d5b %>% mutate(col = factor(paste(kind, age3), levels = as.vector(outer(unname(COMP_LAB[1:2]), AGE3LEV, paste)[, ]) |>
                                      matrix(nrow = 2) |> t() |> as.vector()))
 col_lab <- setNames(rep(AGE3LEV, 2), levels(d5c$col))
-p4 <- hm_common(d5c, sz = 5.5, tk = filter(tick_lab, adm1_code != "43")) +   # Chungbuk label dropped: it overlaps Chungnam
+p4 <- hm_common(d5c, sz = 5.5, pad = 0, band = FALSE, tk = filter(tick_lab, adm1_code != "43")) +   # Chungbuk label dropped: it overlaps Chungnam
   facet_grid(daytype ~ col, labeller = labeller(col = col_lab)) +
   guides(fill = guide_colourbar(title.position = "left", title.vjust = 0.9)) +
   theme(legend.position = "bottom", legend.key.height = unit(0.25, "cm"), legend.key.width = unit(1.4, "cm"),
@@ -388,9 +388,9 @@ save_fig(ggplot(sc, aes(radiation, mobile)) +
            geom_abline(slope = 1, intercept = 0, colour = GREY_REF, linewidth = 0.4) +
            geom_point(alpha = 0.35, size = 0.7, colour = okabe("blue")) +
            facet_grid(daytype ~ comp) +
-           scale_x_continuous("Radiation seed — share by district (%)",
+           scale_x_continuous("Radiation-model initial guess — share by district (%)",
                               limits = c(0, 80), breaks = seq(0, 80, 20)) +
-           scale_y_continuous("Mobile-phone OD seed — share by district (%)",
+           scale_y_continuous("Mobile-phone commuting OD initial guess — share by district (%)",
                               limits = c(0, 80), breaks = seq(0, 80, 20)) +
            coord_fixed() + th_grid_hv(SD_FS) + strip_plain(SD_FS),
          "seed_check_scatter", width = SD_W, height = 6.4, eps = TRUE)

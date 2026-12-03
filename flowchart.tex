@@ -35,14 +35,14 @@
 
 % ── input data — three groups ──────────────────────────────────────────────
 \node[data, text width=\LW mm, anchor=north] (tus) at (\LX,0)
-  {\textbf{Time-use survey}\\travel participation by age,\\weekday / Saturday / Sunday};
+  {\textbf{Time Use Survey (TUS)}\\travel participation by age,\\weekday / Saturday / Sunday};
 \node[data, text width=\LW mm, anchor=north] (hw)  at ([yshift=-2.5mm]tus.south)
   {\textbf{Expressway traffic}\\holiday vs weekend};
 
 \node[data, text width=\MW mm, anchor=north] (cin) at (\MX,0)
   {\textbf{Commute}\\census commuting type by district \& age\\+ radiation model (population, distance)};
 \node[data, text width=\MW mm, anchor=north] (nin) at ([yshift=-2.5mm]cin.south)
-  {\textbf{Non-commute}\\travel-demand OD by trip purpose\\+ trip survey participation by age};
+  {\textbf{Non-commute}\\KTDB OD by trip purpose\\+ PTS participation by age};
 
 \node[data, text width=\RW mm, anchor=north] (reg) at (\RX,0)
   {\textbf{Registered population}\\monthly, district \& age};
@@ -62,15 +62,15 @@
 \node[stage, text width=\MW mm] (wk) at (\MX,-46)
   {\textbf{Weekday initial guess}\\commute + non-move, non-commute\\(Eqs.~3--5, 9)};
 \node[stage, text width=\RW mm] (mg) at (\RX,-46)
-  {\textbf{Marginals}\\origin: registered population\\destination: 15 h de facto,\\averaged by month $\times$ daytype\\(Eqs.~1--2)};
+  {\textbf{Marginals}\\origin: registered population\\destination: 15 h de facto,\\averaged by month $\times$ day type\\(Eqs.~1--2)};
 \node[stage, text width=\MW mm] (dt) at (\MX,-66)
-  {\textbf{Weekend / holiday initial guess}\\daytype change with $\theta{=}(\varphi,\psi,\chi)$\\(Eqs.~6--10)};
+  {\textbf{Weekend / holiday initial guess}\\day-type change with $\theta{=}(\varphi,\psi,\chi)$\\(Eqs.~6--10)};
 \node[cal, text width=\LW mm] (cb) at (\LX,-56)
-  {\textbf{Bayesian calibration}\\\textbf{(September 2022)}\\target: change in travel\\participation, weekend $-$ weekday\\(Eqs.~14--20)\\[2pt]
+  {\textbf{Bayesian calibration}\\\textbf{(September 2022)}\\target: \mbox{weekday-to-weekend}\\change in the share of\\people who move\\(Eqs.~14--18)\\[2pt]
    $\rightarrow$ posterior median $\hat\theta$};
 
 \node[stage, text width=106mm] (ipf) at (121,-86)
-  {\textbf{IPF} for each month $\times$ daytype $\times$ age group (Eq.~11)};
+  {\textbf{IPF} for each month $\times$ day type $\times$ age group (Eq.~11)};
 \node[stage, text width=106mm] (sp) at (121,-100)
   {\textbf{Decomposition} into commute $\cdot$ non-commute $\cdot$ non-move (Eqs.~12--13)};
 \node[outb, text width=106mm] (o) at (121,-117)

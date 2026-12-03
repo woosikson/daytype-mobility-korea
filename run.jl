@@ -2,7 +2,7 @@
 #
 # Monthly **weekday · weekend · holiday** population movement between districts, 2018-01 … 2023-12 (adm2 250 × age group 15).
 #
-#   * Eqs. (1), (2a)–(2g), (3) and the calibration: see the Methods of the Data Descriptor. Main seed `radiation`; `mobile` only for 2022-09 validation.
+#   * Equations and the calibration: see the Methods of the Data Descriptor. `seed` in this code = the initial guess of the paper. Main seed `radiation`; `mobile` only for 2022-09 validation.
 #   * **θ = (φ, ψ, χ): the posterior median θ̂ of the 2022-09 calibration is applied unchanged to all 72 months.**
 #   * All inputs are read from `input/` and `contents/`.
 #
@@ -43,7 +43,7 @@ const DTS     = ("weekday", "weekend", "holiday")
 const SEEDS   = ("radiation", "mobile")               # first element is the **main** seed
 const CALSEED = "radiation"
 const Y0, M0  = 2022, 9                               # calibration month
-# TUS (2024) Vol. 1-1, Table 1-2: participation rate of activity 921 (commuting to work), age 10+ — input to T1.
+# TUS (2024) Vol. 1-1, Table 1-2: participation rate of activity 921 (commuting to work), age 10+ — input to T1 (weekend commuting share at ages 10+; compared after calibration, not a target).
 const TUS_COMMUTE_10P = (weekday = 0.507, saturday = 0.225, sunday = 0.147)
 
 println("="^78)
@@ -106,7 +106,7 @@ const DFF = joinpath(INP, "defacto_daytype_2018-2023.csv")
 const RAW = load_defacto_daytype(DFF)
 @assert length(RAW) == 72 && all(length(v) == N * length(AG) for v in values(RAW))
 # Day counts — do they match the calendar? Means are taken over **days on which that tz exists**. tz15 must be complete;
-# tz03 is used only for weekday (Eq. 1b), so weekday tz03 must be complete too.
+# tz03 is used only for weekday (Eq. 1), so weekday tz03 must be complete too.
 let dd = unique(CSV.read(DFF, DataFrame; select = [:year, :month, :daytype, :timezn, :n_days],
                          types = Dict(:timezn => String)))
     short = NamedTuple[]
@@ -120,7 +120,7 @@ let dd = unique(CSV.read(DFF, DataFrame; select = [:year, :month, :daytype, :tim
     CSV.write(joinpath(DATA, "defacto_missing_days.csv"), DataFrame(short))
     println("  de facto: 72 months × adm2 250 × age 15 · tz15 and weekday tz03 day counts all match the calendar")
     for s in short
-        @printf("    ⚠️ %s %s tz%s has %d / %d days (days missing in source) — not used by Eq. (1b), no effect on results\n",
+        @printf("    ⚠️ %s %s tz%s has %d / %d days (days missing in source) — not used by Eq. (1), no effect on results\n",
                 s.ym, s.daytype, s.timezn, s.n_days, s.calendar)
     end
 end
@@ -168,7 +168,7 @@ const CHI_MID = median(PR_CHI)
 # Part B — 2022-09 : calibration and 2022-09 outputs
 # ═════════════════════════════════════════════════════════════════════════════
 hr("4. 2022-09 — input bundle · weekday")
-# Mobile-phone night–day residence OD 2022-09 — `mobile` seed (validation only). X[j, i] : row = night-time district j, column = daytime district i
+# Mobile-phone commuting OD (between habitual night-time and daytime locations) 2022-09 — `mobile` seed (validation only). X[j, i] : row = night-time district j, column = daytime district i
 const MOB9 = let rf = CSV.read(joinpath(INP, "od_corrected_202209.csv"), DataFrame;
                                types = Dict(:ngt_sgg_cd => String, :day_sgg_cd => String, :age_group => String))
     X = Dict(g => zeros(N, N) for g in AG)
@@ -281,7 +281,7 @@ function hov(c, φ, ψ, χ)
      ti*tj*(1-tk)*A[i+1,j+1,k] + (1-ti)*(1-tj)*tk*A[i,j,k+1] + ti*(1-tj)*tk*A[i+1,j,k+1] +
      (1-ti)*tj*tk*A[i,j+1,k+1] + ti*tj*tk*A[i+1,j+1,k+1])
 end
-# The only target is T2 (weekend Δq in 8 bands). T1 (weekend 10+ commute) barely moves θ
+# The only target is T2 (weekday-to-weekend change Δq in 8 TUS age bands; Eq. 14). T1 (weekend 10+ commute) barely moves θ
 # (range 1.35e-5 over the grid) and comes from the same TUS as λ, so it is kept out of the likelihood and used for **validation** only.
 const T1_OBS, T1_SD = C9.T1_OBS, 0.015
 const T2_OBS, T2_SD = C9.T2_OBS, 0.05
@@ -386,9 +386,9 @@ CSV.write(joinpath(DATA, "model_comparison.csv"), DataFrame(mcomp))
 med(nm, q) = only(filter(x -> x.variant == nm && x.quantity == q, psum)).median
 const TH = (φ = med(CANON, "phi"), ψ = med(CANON, "psi"), χ = med(CANON, "chi"))
 @printf("\n  θ̂ = (φ %.4f, ψ %.4f, χ %.4f)   ← applied to all 72 months\n", TH.φ, TH.ψ, TH.χ)
-# target fit — model values at θ̂ and residuals z = (g_k − T_k)/σ_k (table only)
+# target fit — model values at θ̂ and residuals z = (g_b − T_b)/σ_b (table only)
 let tfit = NamedTuple[]
-    # T1 — validation (outside the likelihood). Also record weekday 10+ commute (weekday side of H1)
+    # T1 — validation (outside the likelihood). Also record weekday 10+ commute (weekday side of the same comparison)
     push!(tfit, (target = "T1_weekend_c10", role = "held_out", observed = mv(T1_OBS), sigma = T1_SD,
                  predicted = mv(wev(:c10, TH.φ)), z = mv((wev(:c10, TH.φ) - T1_OBS) / T1_SD)))
     push!(tfit, (target = "H1_weekday_c10", role = "held_out", observed = NaN, sigma = NaN,
